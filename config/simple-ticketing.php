@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'route-path' => 'tickets',
+
     'categories' => [
         [
             'label' => 'گزارش مشکل', //bug report
@@ -33,11 +35,13 @@ return [
 
     'send_to_all' => false,
 
-    'required_info' => [
-        ''
+    'required_user_info' => [
+        'email'
     ],
 
-    'list_middleware' => [],
+    'list_middlewares' => ['auth:admin'],
 
-    'create_middleware' => []
+    'create_middlewares' => [],
+
+    'save_in_database' => true
 ];

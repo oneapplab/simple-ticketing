@@ -20,8 +20,10 @@ class CreateSimpleTicketsTable extends Migration
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
             $table->bigInteger('user_id')->unsigned()->nullable();
+            $table->string('assigned_to_email')->nullable();
             $table->bigInteger('assigned_to_user_id')->unsigned()->nullable();
-            $table->bigInteger('respond_by')->unsigned()->nullable();
+            $table->bigInteger('respond_by_user_id')->unsigned()->nullable();
+            $table->string('respond_via')->nullable();
             $table->text('respond_message')->nullable();
             $table->bigInteger('refer_ticket_id')->unsigned()->nullable();
             $table->timestamps();
