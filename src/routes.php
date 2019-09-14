@@ -10,5 +10,5 @@ Route::middleware(config('simple-ticketing.create_middlewares', []))->group(func
 });
 Route::middleware(config('simple-ticketing.respond_middlewares', []))->group(function () use ($path) {
     Route::get($path, Controller::class.'@list');
-    Route::post($path.'/:id/respond', Controller::class.'@respond');
+    Route::put($path.'/:id/respond', Controller::class.'@respond');
 });

@@ -3,8 +3,9 @@
 namespace Yeknava\SimpleTicketing;
 
 use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Http\Request;
+use Illuminate\Notifications\Notification;
 use Illuminate\Routing\Controller as BaseController;
-use Illuminate\Support\Facades\Notification;
 
 class Controller extends BaseController
 {
@@ -21,7 +22,7 @@ class Controller extends BaseController
         return config('simple-ticketing.priorities');
     }
 
-    public function store() {
+    public function store(Request $request) {
         $rules = [
             'title' => ['nullable', 'string', 'max:100'],
             'body' => ['required','string','max:1000'],
@@ -56,7 +57,7 @@ class Controller extends BaseController
             $rules['phone'] = ['required', 'phone'];
         }
 
-        $data = request()->validate($rules);
+        $data = $request->validate($rules);
         $userId = auth()->user() ? auth()->user()->id : null;
         $storeInDb = config('simple-ticketing.store_in_database');
 
@@ -73,7 +74,7 @@ class Controller extends BaseController
         return 'success';
     }
 
-    public function respond($id) {
+    public function respond(Request $request, $id) {
         $refer = SimpleTicket::find($id);
         if(!$refer) {
             throw new \Exception('refer ticket not found');
@@ -83,7 +84,7 @@ class Controller extends BaseController
             'body' => ['required','string','max:1000'],
         ];
 
-        $data = request()->validate($rules);
+        $data = $request->validate($rules);
         $userId = auth()->user() ? auth()->user()->id : null;
 
         $refer->respond_message = $data['body'];
