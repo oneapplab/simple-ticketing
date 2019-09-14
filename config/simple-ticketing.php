@@ -14,7 +14,7 @@ return [
         ],
     ],
 
-    'priority' => [
+    'priorities' => [
         [
             'label' => 'کم', //low
             'value' => 1
@@ -29,19 +29,21 @@ return [
         ],
     ],
 
-    'admin_ids' => env('ST_ADMIN_IDS', ''),
-
-    'admin_emails' => env('ST_ADMIN_EMAILS', ''),
-
-    'send_to_all' => false,
+    'admin_email' => env('ST_ADMIN_EMAIL', ''),
 
     'required_user_info' => [
         'email'
     ],
 
-    'list_middlewares' => ['auth:admin'],
+    'respond_middlewares' => ['auth:admin'],
 
     'create_middlewares' => [],
 
-    'save_in_database' => true
+    'force_check_fields' => false, //if true it will check category and priority to match config contents
+
+    'store_in_database' => true,
+
+    'respond_email_notify' => true,
+
+    'list_paginate' => 15
 ];

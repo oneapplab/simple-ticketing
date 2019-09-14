@@ -16,7 +16,7 @@ class CreateSimpleTicketsTable extends Migration
         Schema::create('simple_tickets', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->string('title', 200)->nullable()->index();
-            $table->text('description');
+            $table->text('body');
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
             $table->bigInteger('user_id')->unsigned()->nullable();
@@ -25,6 +25,8 @@ class CreateSimpleTicketsTable extends Migration
             $table->bigInteger('respond_by_user_id')->unsigned()->nullable();
             $table->string('respond_via')->nullable();
             $table->text('respond_message')->nullable();
+            $table->string('category')->nullable();
+            $table->tinyInteger('priority')->unsigned()->nullable();
             $table->bigInteger('refer_ticket_id')->unsigned()->nullable();
             $table->timestamps();
         });
