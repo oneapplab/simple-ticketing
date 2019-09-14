@@ -24,7 +24,7 @@ class SimpleTicketingServiceProvider extends ServiceProvider
     public function boot()
     {
         $this->publishes([
-            __DIR__.'/config/simple-ticketing.php' => config_path()
+            __DIR__.'/config/simple-ticketing.php' => config_path('simple-ticketing.php')
         ]);
 
         $this->loadMigrationsFrom(__DIR__.'/src/migrations/2019_09_11_153311_create_simple_tickets_table.php');
