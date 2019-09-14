@@ -22,7 +22,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Nuwave\\Lighthouse\\": "src/"
+            "Yeknava\\SimpleTicketing\\": "src/"
         }
     },
     "extra": {
