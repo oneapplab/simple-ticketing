@@ -2,7 +2,6 @@
 
 namespace Yeknava\SimpleTicketing;
 
-use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Notification;
 use Illuminate\Routing\Controller as BaseController;
@@ -15,7 +14,7 @@ class Controller extends BaseController
             throw new \Exception("simple_tickets table not found! use php artisan migrate command first.");
         }
         return SimpleTicket::orderBy('id', 'desc')
-                ->paginate(config('simple-ticketing.list_paginate', 15));
+            ->paginate(config('simple-ticketing.list_paginate', 15));
     }
 
     public function categories() {
@@ -37,27 +36,26 @@ class Controller extends BaseController
         $forceCheck = config('simple-ticketing.force_check_fields');
         if($forceCheck) {
             $categories = config('simple-ticketing.categories');
-            $validCategories = [];
-            foreach ($categories as $cat) {
-                $validCategories[] = $cat['value'];
+            $validCategories = '';
+            foreach ($categories as $key=>$cat) {
+                $validCategories .= $key===0 ? $cat['value'] : ','.$cat['value'];
             }
-            $rules['category'][] = Rule::in($validCategories);
+            $rules['category'] = ['required', 'in:'.$validCategories];
 
             $priorities = config('simple-ticketing.priorities');
-            $validPriorities = [];
-            foreach ($priorities as $pri) {
-                $validPriorities[] = $pri['value'];
+            $validPriorities = '';
+            foreach ($priorities as $key=>$pri) {
+                $validPriorities .= $key===0 ? $pri['value'] : ','.$pri['value'];
             }
-            $rules['priority'][] = Rule::in($validPriorities);
+            $rules['priority'] = ['required', 'in:'.$validPriorities];
         }
 
         $requiredInfo = config('simple-ticketing.required_user_info');
-
-        if(isset($requiredInfo['email'])) {
+        if(in_array('email', $requiredInfo)) {
             $rules['email'] = ['required', 'email'];
         }
 
-        if(isset($requiredInfo['phone'])) {
+        if(in_array('phone', $requiredInfo)) {
             $rules['phone'] = ['required', 'phone'];
         }
 
@@ -66,7 +64,7 @@ class Controller extends BaseController
         $storeInDb = config('simple-ticketing.store_in_database');
 
         if(!empty($storeInDb) && $storeInDb == true) {
-            SimpleTicket::makeNew($data, $userId);
+            $st = SimpleTicket::makeNew($data, $userId);
         }
 
         $adminEmail = config('simple-ticketing.admin_email');
@@ -75,7 +73,7 @@ class Controller extends BaseController
                 ->notify(new TicketNotify($data));
         }
 
-        return 'success';
+        return $storeInDb ? $st->id : 'success';
     }
 
     public function respond(Request $request, $id) {
@@ -103,6 +101,6 @@ class Controller extends BaseController
         }
         $refer->save();
 
-        return 'success';
+        return $refer->id;
     }
 }
