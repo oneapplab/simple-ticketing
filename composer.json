@@ -29,10 +29,7 @@
         "laravel": {
             "providers": [
                 "Yeknava\\SimpleTicketing\\SimpleTicketingServiceProvider"
-            ],
-            "aliases": {
-                "Debugbar": "Barryvdh\\Debugbar\\Facade"
-            }
+            ]
         }
     }
 }

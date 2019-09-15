@@ -6,10 +6,14 @@ use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Notification;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Schema;
 
 class Controller extends BaseController
 {
     public function list() {
+        if(!Schema::hasTable('simple_tickets')) {
+            throw new \Exception("simple_tickets table not found! use php artisan migrate command first.");
+        }
         return SimpleTicket::orderBy('id', 'desc')
                 ->paginate(config('simple-ticketing.list_paginate', 15));
     }
