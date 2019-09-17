@@ -79,7 +79,7 @@ class Controller extends BaseController
     public function respond(Request $request, $id) {
         $refer = SimpleTicket::find($id);
         if(!$refer) {
-            throw new \Exception('refer ticket not found');
+            throw new \Exception('refer ticket did not found');
         }
 
         $rules = [
