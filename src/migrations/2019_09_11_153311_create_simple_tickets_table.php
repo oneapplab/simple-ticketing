@@ -13,8 +13,6 @@ class CreateSimpleTicketsTable extends Migration
      */
     public function up()
     {
-        if(!config('simple-ticketing.store_in_database')) return;
-
         Schema::create('simple_tickets', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->string('title', 200)->nullable()->index();
