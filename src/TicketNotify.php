@@ -12,10 +12,12 @@ class TicketNotify extends Notification
     use Queueable;
 
     protected $data;
+    protected $showAction;
 
-    public function __construct(array $data)
+    public function __construct(array $data, bool $showAction = false)
     {
         $this->data = $data;
+        $this->showAction = $showAction;
     }
 
     /**
@@ -38,19 +40,21 @@ class TicketNotify extends Notification
     public function toMail($notifiable)
     {
         $subject = config('app.name');
-        if(!empty($data['title'])) {
-            $subject .= ': '.$data['title'];
+        if(!empty($this->data['title'])) {
+            $subject .= ': '.$this->data['title'];
         }
 
         $msg = (new MailMessage)
                     ->subject($subject)
-                    ->line($data['body']);
+                    ->line($this->data['body']);
 
-        if(isset($data['email'])) {
-            $msg = $msg->action('email', 'mailto:'.$data['email']);
-        }
-        if(isset($data['phone'])) {
-            $msg = $msg->action('phone', 'tel:'.$data['phone']);
+        if($this->showAction) {
+            if(isset($this->data['email'])) {
+                $msg = $msg->action('email', 'mailto:'.$this->data['email']);
+            }
+            if(isset($this->data['phone'])) {
+                $msg = $msg->action('phone', 'tel:'.$this->data['phone']);
+            }
         }
 
         return $msg;

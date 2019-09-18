@@ -3,15 +3,18 @@
 namespace Yeknava\SimpleTicketing;
 
 use Illuminate\Http\Request;
-use Illuminate\Notifications\Notification;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Routing\Controller as BaseController;
-use Illuminate\Support\Facades\Schema;
 
 class Controller extends BaseController
 {
     public function list() {
         return SimpleTicket::orderBy('id', 'desc')
             ->paginate(config('simple-ticketing.list_paginate', 15));
+    }
+
+    public function show($id) {
+        return SimpleTicket::find($id);
     }
 
     public function categories() {
@@ -66,11 +69,14 @@ class Controller extends BaseController
 
         $adminEmail = config('simple-ticketing.admin_email');
         if(!empty($adminEmail)) {
-            Notification::route('mail', $adminEmail)
-                ->notify(new TicketNotify($data));
+            (new AnonymousNotifiable)->route('mail', $adminEmail)
+                ->notify(new TicketNotify($data, true));
         }
 
-        return $storeInDb ? $st->id : 'success';
+        return response()->json([
+            'ticket_id' => $storeInDb ? $st->id : null,
+            'status' => 'success'
+        ]);
     }
 
     public function respond(Request $request, $id) {
@@ -91,13 +97,82 @@ class Controller extends BaseController
         $refer->respond_via = 'app';
 
         if(config('simple-ticketing.respond_email_notify') && !empty($refer->email)) {
-            Notification::route('mail', $refer->email)
-                ->notify(new TicketNotify($data));
+            (new AnonymousNotifiable)->route('mail', $refer->email)
+                ->notify(new TicketNotify([
+                    'title' => $refer->title,
+                    'body' =>$data['body']
+                ]));
 
             $refer->respond_via = 'mail';
         }
         $refer->save();
 
-        return $refer->id;
+        return response()->json([
+            'ticket_id' => $refer->id,
+            'status' => 'success'
+        ]);
     }
+
+    protected function reply(Request $request, $id)
+    {
+        $refer = SimpleTicket::find($id);
+        if(!$refer) {
+            throw new \Exception('refer ticket did not found');
+        }
+
+        $rules = [
+            'body' => ['required','string','max:1000'],
+        ];
+
+        $data = $request->validate($rules);
+        $userId = auth()->user() ? auth()->user()->id : null;
+
+        $data['priority'] = $refer->priority;
+        $data['category'] = $refer->category;
+
+        if(!empty($refer->title)) {
+            $data['title'] = 'پاسخ به '.$data['title'];
+        }
+
+        return [
+            'ticket' => SimpleTicket::makeNew($data, $userId),
+            'refer' => $refer
+        ];
+    }
+
+    public function userReply(Request $request, $id) {
+        $ticket = $this->reply($request, $id)['ticket'];
+
+        $adminEmail = config('simple-ticketing.admin_email');
+        if(!empty($adminEmail)) {
+            (new AnonymousNotifiable)->route('mail', $adminEmail)
+                ->notify(new TicketNotify([
+                    'title' => $ticket->title,
+                    'body' => $ticket->body
+                ], true));
+        }
+
+        return response()->json([
+            'ticket_id' => $ticket->id,
+            'status' => 'success'
+        ]);
+    }
+
+    public function adminReply(Request $request, $id) {
+        $data = $this->reply($request, $id);
+
+        if(config('simple-ticketing.respond_email_notify') && !empty($data['refer']['email'])) {
+            (new AnonymousNotifiable)->route('mail', $data['refer']['email'])
+                ->notify(new TicketNotify([
+                    'title' => $data['ticket']['title'],
+                    'body' => $data['ticket']['body']
+                ]));
+        }
+
+        return response()->json([
+            'ticket_id' => $data['ticket']['id'],
+            'status' => 'success'
+        ]);
+    }
+
 }
