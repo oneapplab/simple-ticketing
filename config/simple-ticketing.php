@@ -1,15 +1,19 @@
 <?php
 
 return [
+    /*
+     * route's base path that will be used for package specific routes.
+     * (use php artisan route:list to find out all paths)
+     */
     'route-path' => 'tickets',
 
     'categories' => [
         [
-            'label' => 'bug report', //bug report
+            'label' => 'bug report',
             'value' => 'bug'
         ],
         [
-            'label' => 'feature request', //feature request
+            'label' => 'feature request',
             'value' => 'feature'
         ],
     ],
@@ -29,21 +33,51 @@ return [
         ],
     ],
 
+    /*
+     * admin's email address that will be used to notify him/her for each users tickets
+     */
     'admin_email' => env('ST_ADMIN_EMAIL', ''),
 
+    /*
+     * specify fields that user required to fill for sending ticket
+     */
     'required_user_info' => [
-        'email'
+        'email',
+        //'phone'
     ],
 
+    /*
+     * middleware checks that admin needs to pass to respond to ticket or reply one
+     */
     'respond_middlewares' => ['auth:admin'],
+    /*
+     * middleware checks that user needs to pass to send ticket or reply one
+     */
+    'user_middlewares' => [],
 
-    'create_middlewares' => [],
+    /*
+     * if true it would check category and priority to match ensure values are same
+     */
+    'force_check_fields' => false,
 
-    'force_check_fields' => false, //if true it will check category and priority to match config contents
-
+    /*
+     * set this true if you need store tickets to database,
+     * otherwise it would just pass to admin email
+     */
     'store_in_database' => true,
 
+    /*
+     * Notify user via email whenever admin respond or reply (yes they are different!
+     * each ticket may have only one respond message from admin and/or unlimited
+     * reply from admin or user) to a ticket,
+     * (tickets should store to database and email column should be filled)
+     */
     'respond_email_notify' => true,
+
+    /*
+     * reply option allows admin and users continue their communication on same topic.
+     */
+    'reply' => true,
 
     'list_paginate' => 15
 ];
