@@ -131,7 +131,7 @@ class Controller extends BaseController
         $data['category'] = $refer->category;
 
         if(!empty($refer->title)) {
-            $data['title'] = 'پاسخ به '.$data['title'];
+            $data['title'] = 'reply: '.$data['title'];
         }
 
         return [

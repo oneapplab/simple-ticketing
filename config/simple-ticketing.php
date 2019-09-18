@@ -5,26 +5,26 @@ return [
 
     'categories' => [
         [
-            'label' => 'گزارش مشکل', //bug report
+            'label' => 'bug report', //bug report
             'value' => 'bug'
         ],
         [
-            'label' => 'درخواست ویژگی', //feature request
+            'label' => 'feature request', //feature request
             'value' => 'feature'
         ],
     ],
 
     'priorities' => [
         [
-            'label' => 'کم', //low
+            'label' => 'low', //low
             'value' => 1
         ],
         [
-            'label' => 'متوسط', //normal
+            'label' => 'normal', //normal
             'value' => 2
         ],
         [
-            'label' => 'زیاد', //high
+            'label' => 'high', //high
             'value' => 3
         ],
     ],
