@@ -3,7 +3,7 @@
 return [
     /*
      * route's base path that will be used for package specific routes.
-     * (use php artisan route:list to find out all paths)
+     * (use 'php artisan route:list' to find out all paths)
      */
     'route-path' => 'tickets',
 
@@ -20,21 +20,21 @@ return [
 
     'priorities' => [
         [
-            'label' => 'low', //low
+            'label' => 'low',
             'value' => 1
         ],
         [
-            'label' => 'normal', //normal
+            'label' => 'normal',
             'value' => 2
         ],
         [
-            'label' => 'high', //high
+            'label' => 'high',
             'value' => 3
         ],
     ],
 
     /*
-     * admin's email address that will be used to notify him/her for each users tickets
+     * admin's email address that will be used to notify him/her for each user tickets
      */
     'admin_email' => env('ST_ADMIN_EMAIL', ''),
 
@@ -50,13 +50,16 @@ return [
      * middleware checks that admin needs to pass to respond to ticket or reply one
      */
     'respond_middlewares' => ['auth:admin'],
+
     /*
      * middleware checks that user needs to pass to send ticket or reply one
      */
     'user_middlewares' => [],
 
     /*
-     * if true it would check category and priority to match ensure values are same
+     * if true it would check category and priority fields to match with values
+     * defined in above to ensure values are in correct range, otherwise
+     * users may specify category or priority fields by themselves
      */
     'force_check_fields' => false,
 
