@@ -43,7 +43,8 @@ return [
      */
     'required_user_info' => [
         'email',
-        //'phone'
+        //'phone',
+        //'name'
     ],
 
     /*

@@ -17,6 +17,7 @@ class CreateSimpleTicketsTable extends Migration
             $table->bigIncrements('id');
             $table->string('title', 200)->nullable()->index();
             $table->text('body');
+            $table->string('name')->nullable();
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
             $table->bigInteger('user_id')->unsigned()->nullable();

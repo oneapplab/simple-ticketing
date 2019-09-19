@@ -59,6 +59,10 @@ class Controller extends BaseController
             $rules['phone'] = ['required', 'phone'];
         }
 
+        if(in_array('name', $requiredInfo)) {
+            $rules['name'] = ['required', 'name'];
+        }
+
         $data = $request->validate($rules);
         $userId = auth()->user() ? auth()->user()->id : null;
         $storeInDb = config('simple-ticketing.store_in_database');
@@ -135,7 +139,7 @@ class Controller extends BaseController
         }
 
         return [
-            'ticket' => SimpleTicket::makeNew($data, $userId),
+            'ticket' => SimpleTicket::makeNew($data, $userId, $refer->id),
             'refer' => $refer
         ];
     }
