@@ -60,7 +60,7 @@ class Controller extends BaseController
         }
 
         if(in_array('name', $requiredInfo)) {
-            $rules['name'] = ['required', 'name'];
+            $rules['name'] = ['required'];
         }
 
         $data = $request->validate($rules);
