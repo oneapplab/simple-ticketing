@@ -5,7 +5,7 @@ return [
      * route's base path that will be used for package specific routes.
      * (use 'php artisan route:list' to find out all paths)
      */
-    'route-path' => 'tickets',
+    'route_base_path' => 'tickets',
 
     'categories' => [
         [
@@ -50,7 +50,7 @@ return [
     /*
      * middleware checks that admin needs to pass to respond to ticket or reply one
      */
-    'respond_middlewares' => ['auth:admin'],
+    'admin_middlewares' => ['auth:admin'],
 
     /*
      * middleware checks that user needs to pass to send ticket or reply one

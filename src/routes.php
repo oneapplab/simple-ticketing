@@ -1,10 +1,10 @@
 <?php
 use Yeknava\SimpleTicketing\Controller;
 
-$path = config('simple-ticketing.route-path', '/tickets');
+$path = config('simple-ticketing.route_base_path', '/tickets');
 $reply = config('simple-ticketing.reply');
 
-Route::middleware(config('simple-ticketing.create_middlewares', []))->group(function () use ($path, $reply) {
+Route::middleware(config('simple-ticketing.user_middlewares', []))->group(function () use ($path, $reply) {
     Route::get($path.'/categories', Controller::class.'@categories');
     Route::get($path.'/priorities', Controller::class.'@priorities');
     Route::post($path, Controller::class.'@store');
