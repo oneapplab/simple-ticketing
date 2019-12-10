@@ -83,5 +83,7 @@ return [
      */
     'reply' => true,
 
-    'list_paginate' => 15
+    'list_paginate' => 15,
+
+    'phone_field_rules' => []
 ];
