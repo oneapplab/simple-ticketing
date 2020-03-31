@@ -1,5 +1,7 @@
 <?php
 
+use Yeknava\SimpleTicketing\Samples\TicketServiceSample;
+
 return [
     /*
      * route's base path that will be used for package specific routes.
@@ -83,5 +85,10 @@ return [
      */
     'reply' => true,
 
-    'list_paginate' => 15
+    'list_paginate' => 15,
+
+    /*
+     * ticket service for handling ticket events like: onNewTicket
+     */
+    'ticket_service' => TicketServiceSample::class
 ];

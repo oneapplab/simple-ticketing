@@ -5,6 +5,7 @@ namespace Yeknava\SimpleTicketing;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Routing\Controller as BaseController;
+use ReflectionClass;
 
 class Controller extends BaseController
 {
@@ -69,6 +70,12 @@ class Controller extends BaseController
 
         if(!empty($storeInDb) && $storeInDb == true) {
             $st = SimpleTicket::makeNew($data, $userId);
+        }
+
+        $ticketService = config('simple-ticketing.new_ticket_callback_service');
+        if($ticketService instanceof TicketServiceInterface) {
+            $service = new ReflectionClass($ticketService);
+            $service->newInstance()->onNewTicket($data);
         }
 
         $adminEmail = config('simple-ticketing.admin_email');
