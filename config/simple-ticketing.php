@@ -86,6 +86,8 @@ return [
     'reply' => true,
 
     'list_paginate' => 15,
+    
+    'phone_field_rules' => [],
 
     /*
      * ticket service for handling ticket events like: onNewTicket

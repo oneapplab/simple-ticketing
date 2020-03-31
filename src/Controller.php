@@ -57,11 +57,11 @@ class Controller extends BaseController
         }
 
         if(in_array('phone', $requiredInfo)) {
-            $rules['phone'] = ['required', 'phone'];
+            $rules['phone'] = array_merge(['required'], config('simple-ticketing.phone_field_rules', []));
         }
 
         if(in_array('name', $requiredInfo)) {
-            $rules['name'] = ['required'];
+            $rules['name'] = ['required', 'string'];
         }
 
         $data = $request->validate($rules);
