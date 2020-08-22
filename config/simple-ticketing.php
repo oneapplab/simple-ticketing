@@ -67,16 +67,16 @@ return [
     'force_check_fields' => false,
 
     /*
-     * set this true if you need store tickets to database,
-     * otherwise it would just pass to admin email
+     * set this true if you need store tickets in database,
+     * otherwise it would just pass to admin through email
      */
     'store_in_database' => true,
 
     /*
      * Notify user via email whenever admin respond or reply (yes they are different!
-     * each ticket may have only one respond message from admin and/or unlimited
+     * each ticket may only have one respond message from admin and/or unlimited
      * reply from admin or user) to a ticket,
-     * (tickets should store to database and email column should be filled)
+     * (tickets should store in database and email column should be filled)
      */
     'respond_email_notify' => true,
 

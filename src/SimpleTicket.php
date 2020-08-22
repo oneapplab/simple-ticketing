@@ -11,9 +11,17 @@ class SimpleTicket extends Model
         'phone', 'priority', 'category'
     ];
 
+    public function referTicket() {
+        return $this->hasOne(SimpleTicket::class, 'refer_ticket_id');
+    }
+
+    public function ticketReplies() {
+        return $this->where('refer_ticket_id', $this->id);
+    }
+
     public static function makeNew(array $data, $userId = null, $referId = null) {
         $st = new self($data);
-        if(!empty($user)) {
+        if(!empty($userId)) {
             $st->user_id = $userId;
         }
 

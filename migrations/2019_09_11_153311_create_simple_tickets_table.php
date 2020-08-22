@@ -28,6 +28,7 @@ class CreateSimpleTicketsTable extends Migration
             $table->text('respond_message')->nullable();
             $table->string('category')->nullable();
             $table->tinyInteger('priority')->unsigned()->nullable();
+            $table->text('file_path')->nullable();
             $table->bigInteger('refer_ticket_id')->unsigned()->nullable();
             $table->timestamps();
         });
