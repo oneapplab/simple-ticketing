@@ -3,6 +3,7 @@
 use Yeknava\SimpleTicketing\Samples\TicketServiceSample;
 
 return [
+    'use_routes' => true,
     /*
      * route's base path that will be used for package specific routes.
      * (use 'php artisan route:list' to find out all paths)

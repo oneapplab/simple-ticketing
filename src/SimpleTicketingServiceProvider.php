@@ -30,7 +30,9 @@ class SimpleTicketingServiceProvider extends ServiceProvider
                 database_path('migrations'),
         ]);
 
-        $this->loadRoutesFrom(__DIR__.'/routes.php');
-
+        $useRoutes = config('simple-ticketing.use_routes');
+        if ($useRoutes === true) {
+            $this->loadRoutesFrom(__DIR__.'/routes.php');
+        }
     }
 }

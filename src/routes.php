@@ -20,3 +20,4 @@ Route::middleware(config('simple-ticketing.admin_middlewares', []))->group(funct
         Route::post($path.'/{id}/admin-reply', Controller::class.'@adminReply');
     }
 });
+
