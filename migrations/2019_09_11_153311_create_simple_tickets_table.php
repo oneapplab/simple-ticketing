@@ -30,6 +30,7 @@ class CreateSimpleTicketsTable extends Migration
             $table->tinyInteger('priority')->unsigned()->nullable();
             $table->text('file_path')->nullable();
             $table->bigInteger('refer_ticket_id')->unsigned()->nullable();
+            $table->foreign('refer_ticket_id')->references('id')->on('simple_tickets');
             $table->timestamps();
         });
     }

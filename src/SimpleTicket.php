@@ -26,7 +26,7 @@ class SimpleTicket extends Model
         }
 
         if(!empty($referId)) {
-            $st->refer_ticket_id = $referId;
+            $st->referTicket()->associate($referId);
         }
         $st->save();
         return $st;
