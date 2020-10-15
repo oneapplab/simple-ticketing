@@ -20,6 +20,7 @@ class CreateSimpleTicketsTable extends Migration
             $table->string('name')->nullable();
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
+            $table->string('status')->nullable();
             $table->bigInteger('user_id')->unsigned()->nullable();
             $table->string('assigned_to_email')->nullable();
             $table->bigInteger('assigned_to_user_id')->unsigned()->nullable();
