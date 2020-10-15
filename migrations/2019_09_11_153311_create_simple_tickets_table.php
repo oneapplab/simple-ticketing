@@ -15,7 +15,7 @@ class CreateSimpleTicketsTable extends Migration
     {
         Schema::create('simple_tickets', function (Blueprint $table) {
             $table->bigIncrements('id');
-            $table->string('title', 200)->nullable()->index();
+            $table->string('title', 200)->nullable();
             $table->text('body');
             $table->string('name')->nullable();
             $table->string('email')->nullable();
@@ -28,7 +28,7 @@ class CreateSimpleTicketsTable extends Migration
             $table->text('respond_message')->nullable();
             $table->string('category')->nullable();
             $table->tinyInteger('priority')->unsigned()->nullable();
-            $table->text('file_path')->nullable();
+            $table->text('file')->nullable();
             $table->bigInteger('refer_ticket_id')->unsigned()->nullable();
             $table->foreign('refer_ticket_id')->references('id')->on('simple_tickets');
             $table->timestamps();

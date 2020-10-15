@@ -8,7 +8,8 @@ class SimpleTicket extends Model
 {
     protected $fillable = [
         'title', 'body', 'name', 'email',
-        'phone', 'priority', 'category'
+        'phone', 'priority', 'category',
+        'file'
     ];
 
     public function referTicket() {
