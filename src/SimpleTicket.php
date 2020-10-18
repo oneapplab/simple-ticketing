@@ -17,7 +17,7 @@ class SimpleTicket extends Model
     ];
 
     public function referTicket() {
-        return $this->hasOne(SimpleTicket::class, 'refer_ticket_id');
+        return $this->belongsTo(SimpleTicket::class, 'refer_ticket_id');
     }
 
     public function ticketReplies() {
