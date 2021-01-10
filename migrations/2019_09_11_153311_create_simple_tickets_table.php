@@ -21,10 +21,13 @@ class CreateSimpleTicketsTable extends Migration
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
             $table->string('status')->nullable();
-            $table->bigInteger('user_id')->unsigned()->nullable();
+            $table->unsignedInteger('user_id')->nullable();
+            $table->string('user_type')->nullable();
             $table->string('assigned_to_email')->nullable();
-            $table->bigInteger('assigned_to_user_id')->unsigned()->nullable();
-            $table->bigInteger('respond_by_user_id')->unsigned()->nullable();
+            $table->unsignedInteger('assigned_to_id')->nullable();
+            $table->string('assigned_to_type')->nullable();
+            $table->unsignedInteger('respond_by_id')->nullable();
+            $table->string('respond_by_type')->nullable();
             $table->string('respond_via')->nullable();
             $table->text('respond_message')->nullable();
             $table->string('category')->nullable();
@@ -32,6 +35,9 @@ class CreateSimpleTicketsTable extends Migration
             $table->text('file')->nullable();
             $table->bigInteger('refer_ticket_id')->unsigned()->nullable();
             $table->foreign('refer_ticket_id')->references('id')->on('simple_tickets');
+            $table->unsignedInteger('source_id')->nullable();
+            $table->string('source_type')->nullable();
+            $table->jsonb('extra')->nullable();
             $table->timestamps();
         });
     }

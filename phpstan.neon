@@ -1,0 +1,15 @@
+parameters:
+    paths:
+        - src
+        - tests
+        - config
+        - migrations
+
+    level: 0
+
+    # ignoreErrors:
+
+    excludes_analyse:
+        - vendor
+
+    checkMissingIterableValueType: false
