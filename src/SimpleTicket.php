@@ -77,7 +77,7 @@ class SimpleTicket extends Model
 
             if ($user && !$isAdmin) {
                 $userTicket = $refer->ticketUsers()->where('user_id', $user->getKey())
-                    ->where('user_type', get_class($user))
+                    ->where('user_type', $user->getMorphClass())
                     ->first();
 
                 if (!$userTicket) throw new PermissionException();
@@ -115,7 +115,7 @@ class SimpleTicket extends Model
         foreach ($users as $pt) {
             if ($pt instanceof Model) {
                 $ticketUser = $this->ticketUsers()->where('user_id', $pt->getKey())
-                    ->where('user_type', get_class($pt))
+                    ->where('user_type', $pt->getMorphClass())
                     ->first();
 
                 if (!$ticketUser) {
@@ -131,7 +131,7 @@ class SimpleTicket extends Model
 
     public static function findBySource(Model $source)
     {
-        return static::where('source_type', get_class($source))
+        return static::where('source_type', $source->getMorphClass())
             ->where('source_id', $source->getKey())
             ->get();
     }
