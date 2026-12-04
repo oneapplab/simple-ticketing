@@ -163,14 +163,14 @@ class FilamentTicketTest extends TicketingTestCase
                 && $notification->body === 'Please send the invoice number.',
         );
 
-        $sentBubble = 'class="simple-ticketing-chat__message simple-ticketing-chat__message--sent"';
-        $receivedBubble = 'class="simple-ticketing-chat__message simple-ticketing-chat__message--received"';
+        $customerBubble = 'class="simple-ticketing-chat__message simple-ticketing-chat__message--customer"';
+        $staffBubble = 'class="simple-ticketing-chat__message simple-ticketing-chat__message--staff"';
         $replyFooter = 'class="simple-ticketing-chat__reply"';
         $this->get('/tenant-admin' . $url)->assertOk()->assertSeeInOrder([
-            $receivedBubble, 'The total is &lt;b&gt;wrong&lt;/b&gt;.', $sentBubble, 'Please send the invoice number.', $replyFooter,
+            $customerBubble, 'The total is &lt;b&gt;wrong&lt;/b&gt;.', $staffBubble, 'Please send the invoice number.', $replyFooter,
         ], false);
         $this->actingAs($customer)->get('/portal' . $url)->assertOk()->assertSeeInOrder([
-            $sentBubble, 'The total is &lt;b&gt;wrong&lt;/b&gt;.', $receivedBubble, 'Please send the invoice number.', $replyFooter,
+            $customerBubble, 'The total is &lt;b&gt;wrong&lt;/b&gt;.', $staffBubble, 'Please send the invoice number.', $replyFooter,
         ], false);
 
         $file = UploadedFile::fake()->createWithContent('invoice.pdf', "%PDF-1.4\n");

@@ -1,5 +1,4 @@
 @php
-    $staffPanel = \Yeknava\SimpleTicketing\Filament\TicketResource::isStaffPanel();
     $previousDate = null;
     $previousRole = null;
     $reply = $getLivewire()->getAction('reply', isMounting: false);
@@ -27,27 +26,28 @@
         .simple-ticketing-chat__message {
             display: grid;
             gap: .25rem;
-            justify-self: start;
+            justify-self: left;
             min-inline-size: 0;
             max-inline-size: min(84%, 42rem);
         }
 
-        .simple-ticketing-chat__message--sent {
-            justify-self: end;
+        .simple-ticketing-chat__message--customer {
+            justify-self: right;
         }
 
         .simple-ticketing-chat__meta {
             display: flex;
             flex-wrap: wrap;
             align-items: baseline;
+            justify-content: left;
             gap: .25rem .65rem;
             padding-inline: .5rem;
             font-size: .75rem;
             color: color-mix(in srgb, currentColor 82%, transparent);
         }
 
-        .simple-ticketing-chat__message--sent .simple-ticketing-chat__meta {
-            justify-content: flex-end;
+        .simple-ticketing-chat__message--customer .simple-ticketing-chat__meta {
+            justify-content: right;
         }
 
         .simple-ticketing-chat__sender {
@@ -57,17 +57,17 @@
         .simple-ticketing-chat__bubble {
             border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
             border-radius: 1rem;
-            border-start-start-radius: .3rem;
+            border-top-left-radius: .3rem;
             padding: .65rem .85rem;
             background: color-mix(in srgb, currentColor 5%, transparent);
             line-height: 1.65;
             overflow-wrap: anywhere;
         }
 
-        .simple-ticketing-chat__message--sent .simple-ticketing-chat__bubble {
+        .simple-ticketing-chat__message--customer .simple-ticketing-chat__bubble {
             border-color: color-mix(in srgb, var(--info-500, #0ea5e9) 35%, transparent);
-            border-start-start-radius: 1rem;
-            border-start-end-radius: .3rem;
+            border-top-left-radius: 1rem;
+            border-top-right-radius: .3rem;
             background: color-mix(in srgb, var(--info-500, #0ea5e9) 13%, transparent);
         }
 
@@ -89,7 +89,6 @@
         @foreach ($getState() as $message)
             @php
                 $staff = $message->role === \Yeknava\SimpleTicketing\SimpleTicketMessage::ROLE_STAFF;
-                $sent = $staffPanel === $staff;
                 $date = $message->created_at->toDateString();
                 $showSender = $date !== $previousDate || $message->role !== $previousRole;
             @endphp
@@ -102,8 +101,8 @@
 
             <li @class([
                 'simple-ticketing-chat__message',
-                'simple-ticketing-chat__message--sent' => $sent,
-                'simple-ticketing-chat__message--received' => ! $sent,
+                'simple-ticketing-chat__message--customer' => ! $staff,
+                'simple-ticketing-chat__message--staff' => $staff,
             ]) wire:key="ticket-message-{{ $message->id }}">
                 <div class="simple-ticketing-chat__meta">
                     <span @class(['simple-ticketing-chat__sender', 'fi-sr-only' => ! $showSender])>
