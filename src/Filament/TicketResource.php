@@ -10,7 +10,6 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
-use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Models\Contracts\FilamentUser;
@@ -269,21 +268,19 @@ final class TicketResource extends Resource
                     ->visible(static::isAcrossTenants(...)),
             ]),
             Section::make(__('simple-ticketing::tickets.sections.requester'))
-                ->visible(static::isStaffPanel(...))->columns(3)->columnSpanFull()->schema([
+                ->visible(static::isStaffPanel(...))->collapsed()->columns(3)->columnSpanFull()->schema([
                     TextEntry::make('name')->label(__('simple-ticketing::tickets.fields.name'))->placeholder('—'),
                     TextEntry::make('email')->label(__('simple-ticketing::tickets.fields.email'))->placeholder('—'),
                     TextEntry::make('phone')->label(__('simple-ticketing::tickets.fields.phone'))->placeholder('—'),
                 ]),
-            RepeatableEntry::make('messages')->label(__('simple-ticketing::tickets.sections.conversation'))->columnSpanFull()
-                ->state(fn (SimpleTicket $record) => $record->messages()->orderBy('id')->get())
-                ->columns(2)->schema([
-                    TextEntry::make('role')->hiddenLabel()->badge()
-                        ->color(fn (string $state): string => $state === SimpleTicketMessage::ROLE_STAFF ? 'info' : 'gray')
-                        ->formatStateUsing(fn (string $state): string => $state === SimpleTicketMessage::ROLE_STAFF
-                            ? __('simple-ticketing::tickets.roles.staff')
-                            : __('simple-ticketing::tickets.roles.customer')),
-                    TextEntry::make('created_at')->label(__('simple-ticketing::tickets.fields.created_at'))->dateTime()->hiddenLabel(),
-                    ViewEntry::make('body')->hiddenLabel()->columnSpanFull()->view('simple-ticketing::message'),
+            Section::make(__('simple-ticketing::tickets.sections.conversation'))
+                ->icon(Heroicon::OutlinedChatBubbleLeftRight)
+                ->columnSpanFull()
+                ->schema([
+                    ViewEntry::make('messages')
+                        ->hiddenLabel()
+                        ->state(fn (SimpleTicket $record) => $record->messages()->oldest('id')->get())
+                        ->view('simple-ticketing::conversation'),
                 ]),
         ]);
     }

@@ -1,5 +1,4 @@
 @php
-    $message = $getRecord();
     $image = $message->type === \Yeknava\SimpleTicketing\SimpleTicketMessage::TYPE_IMAGE;
 @endphp
 

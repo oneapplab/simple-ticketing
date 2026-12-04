@@ -163,7 +163,16 @@ class FilamentTicketTest extends TicketingTestCase
                 && $notification->body === 'Please send the invoice number.',
         );
 
-        $this->actingAs($customer)->get('/portal' . $url)->assertOk()->assertSee('Please send the invoice number.');
+        $sentBubble = 'class="simple-ticketing-chat__message simple-ticketing-chat__message--sent"';
+        $receivedBubble = 'class="simple-ticketing-chat__message simple-ticketing-chat__message--received"';
+        $replyFooter = 'class="simple-ticketing-chat__reply"';
+        $this->get('/tenant-admin' . $url)->assertOk()->assertSeeInOrder([
+            $receivedBubble, 'The total is &lt;b&gt;wrong&lt;/b&gt;.', $sentBubble, 'Please send the invoice number.', $replyFooter,
+        ], false);
+        $this->actingAs($customer)->get('/portal' . $url)->assertOk()->assertSeeInOrder([
+            $sentBubble, 'The total is &lt;b&gt;wrong&lt;/b&gt;.', $receivedBubble, 'Please send the invoice number.', $replyFooter,
+        ], false);
+
         $file = UploadedFile::fake()->createWithContent('invoice.pdf', "%PDF-1.4\n");
         Livewire::test(ViewTicket::class, ['record' => $ticket->id])
             ->assertActionHidden('changeStatus')
@@ -186,7 +195,8 @@ class FilamentTicketTest extends TicketingTestCase
         Livewire::test(ViewTicket::class, ['record' => $ticket->id])
             ->callAction('changeStatus', data: ['status' => 'closed'])
             ->assertHasNoActionErrors()
-            ->assertActionHidden('reply');
+            ->assertActionHidden('reply')
+            ->assertDontSee($replyFooter, false);
         $this->assertSame(TicketStatus::Closed, $ticket->fresh()->status);
     }
 
