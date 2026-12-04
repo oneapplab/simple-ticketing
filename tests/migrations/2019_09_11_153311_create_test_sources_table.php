@@ -14,8 +14,7 @@ class CreateTestSourcesTable extends Migration
     public function up()
     {
         Schema::create('simple_ticket_test_sources', function (Blueprint $table) {
-            $table->bigIncrements('id');
-            $table->softDeletes();
+            $table->uuid('id')->primary();
             $table->timestamps();
         });
     }

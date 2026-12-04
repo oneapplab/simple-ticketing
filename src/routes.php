@@ -1,23 +1,34 @@
 <?php
-use Yeknava\SimpleTicketing\Controller;
 
-$path = config('simple-ticketing.route_base_path', '/tickets');
-$reply = config('simple-ticketing.reply');
+use Illuminate\Support\Facades\Route;
+use Yeknava\SimpleTicketing\Http\TicketController;
 
-Route::middleware(config('simple-ticketing.user_middlewares', []))->group(function () use ($path, $reply) {
-    Route::get($path.'/categories', Controller::class.'@categories');
-    Route::get($path.'/priorities', Controller::class.'@priorities');
-    Route::post($path, Controller::class.'@store');
-    if($reply) {
-        Route::post($path.'/{id}/user-reply', Controller::class.'@userReply');
-    }
-});
-Route::middleware(config('simple-ticketing.admin_middlewares', []))->group(function () use ($path, $reply) {
-    Route::get($path, Controller::class.'@list');
-    Route::get($path.'/{id}', Controller::class.'@show');
-    Route::put($path.'/{id}/respond', Controller::class.'@respond');
-    if($reply) {
-        Route::post($path.'/{id}/admin-reply', Controller::class.'@adminReply');
-    }
-});
+Route::prefix(config('simple-ticketing.route_base_path'))
+    ->name('simple-tickets.')
+    ->middleware(config('simple-ticketing.middleware'))
+    ->group(function (): void {
+        $auth = config('simple-ticketing.auth_middleware');
+        $allowsGuests = config('simple-ticketing.allow_guest_submissions');
 
+        Route::get('catalog', [TicketController::class, 'catalog'])->name('catalog');
+        Route::post('/', [TicketController::class, 'store'])->middleware($allowsGuests ? [] : $auth)->name('store');
+
+        if (!config('simple-ticketing.store_in_database')) {
+            return;
+        }
+
+        Route::middleware($auth)->group(function (): void {
+            Route::get('/', [TicketController::class, 'index'])->name('index');
+            Route::get('{ticket}', [TicketController::class, 'show'])->whereUlid('ticket')->name('show');
+            Route::get('{ticket}/messages', [TicketController::class, 'messages'])->whereUlid('ticket')->name('messages');
+            Route::post('{ticket}/messages', [TicketController::class, 'reply'])->whereUlid('ticket')->name('reply');
+
+            Route::prefix('staff')->name('staff.')->group(function (): void {
+                Route::get('/', [TicketController::class, 'index'])->name('index');
+                Route::get('{ticket}', [TicketController::class, 'show'])->whereUlid('ticket')->name('show');
+                Route::get('{ticket}/messages', [TicketController::class, 'messages'])->whereUlid('ticket')->name('messages');
+                Route::post('{ticket}/messages', [TicketController::class, 'reply'])->whereUlid('ticket')->name('reply');
+                Route::patch('{ticket}/status', [TicketController::class, 'updateStatus'])->whereUlid('ticket')->name('status');
+            });
+        });
+    });

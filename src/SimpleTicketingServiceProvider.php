@@ -6,33 +6,25 @@ use Illuminate\Support\ServiceProvider;
 
 class SimpleTicketingServiceProvider extends ServiceProvider
 {
-    /**
-     * Register services.
-     *
-     * @return void
-     */
-    public function register()
+    public function register(): void
     {
-        //
+        $this->mergeConfigFrom(__DIR__ . '/../config/simple-ticketing.php', 'simple-ticketing');
     }
 
-    /**
-     * Bootstrap services.
-     *
-     * @return void
-     */
-    public function boot()
+    public function boot(): void
     {
+        $this->loadTranslationsFrom(__DIR__ . '/../lang', 'simple-ticketing');
+
         $this->publishes([
-            __DIR__ . '/../config/simple-ticketing.php' => $this->app->configPath().'/simple-ticketing.php',
+            __DIR__ . '/../config/simple-ticketing.php' => $this->app->configPath('simple-ticketing.php'),
+        ], 'simple-ticketing-config');
 
-            dirname(__DIR__, 1) . '/migrations/' =>
-                database_path('migrations'),
-        ]);
+        $this->publishesMigrations([
+            __DIR__ . '/../migrations' => database_path('migrations'),
+        ], 'simple-ticketing-migrations');
 
-        $useRoutes = config('simple-ticketing.use_routes');
-        if ($useRoutes === true) {
-            $this->loadRoutesFrom(__DIR__.'/routes.php');
+        if (config('simple-ticketing.use_routes')) {
+            $this->loadRoutesFrom(__DIR__ . '/routes.php');
         }
     }
 }

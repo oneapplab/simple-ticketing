@@ -2,137 +2,78 @@
 
 namespace Yeknava\SimpleTicketing;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
-use Yeknava\SimpleTicketing\Exceptions\PermissionException;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class SimpleTicket extends Model
 {
-    const STATUS_OPEN = 'open';
-    const STATUS_IN_PROGRESS = 'in_progress';
-    const STATUS_CLOSED = 'closed';
+    use HasUlids;
 
-    protected $fillable = [
-        'title', 'body', 'name', 'email',
-        'phone', 'priority', 'category',
-        'file'
-    ];
+    protected $fillable = ['title', 'category', 'priority', 'name', 'email', 'phone', 'metadata'];
 
-    public function referTicket()
+    protected $attributes = ['status' => TicketStatus::Open->value];
+
+    protected function casts(): array
     {
-        return $this->belongsTo(SimpleTicket::class, 'refer_ticket_id');
+        return [
+            'status' => TicketStatus::class,
+            'priority' => 'integer',
+            'metadata' => 'array',
+        ];
     }
 
-    public function ticketReplies()
+    public function messages(): HasMany
     {
-        return $this->where('refer_ticket_id', $this->id);
+        return $this->hasMany(SimpleTicketMessage::class, 'ticket_id');
     }
 
-    public function ticketUsers()
+    public function participants(): HasMany
     {
-        return $this->hasMany(SimpleTicketUser::class, 'ticket_id');
+        return $this->hasMany(TicketParticipant::class, 'ticket_id');
     }
 
-    public function source()
-    {
-        return $this->morphTo();
-    }
-
-    public function user()
+    public function requester(): MorphTo
     {
         return $this->morphTo();
     }
 
-    public function assignedTo()
+    public function assignee(): MorphTo
     {
         return $this->morphTo();
     }
 
-    public function respondBy()
+    public function source(): MorphTo
     {
         return $this->morphTo();
     }
 
-    public static function makeNew(
-        array $data,
-        Model $user = null,
-        Model $refer = null,
-        bool $isAdmin = false,
-        Model $source = null,
-        array $participants = []
-    ) {
-        $st = new static($data);
-        $st->status = static::STATUS_OPEN;
-
-        if (!empty($user)) {
-            $st->user()->associate($user);
-        }
-
-        if ($source) {
-            $st->source()->associate($source);
-        }
-
-        if (!empty($refer)) {
-            $st->referTicket()->associate($refer);
-            $st->status = static::STATUS_IN_PROGRESS;
-
-            if ($user && !$isAdmin) {
-                $userTicket = $refer->ticketUsers()->where('user_id', $user->getKey())
-                    ->where('user_type', $user->getMorphClass())
-                    ->first();
-
-                if (!$userTicket) throw new PermissionException();
-            }
-
-            if ($refer->source) {
-                $st->source()->associate($refer->source);
-            }
-        }
-
-        $st->save();
-        if ($user) {
-            $ticketUser = new SimpleTicketUser();
-            $ticketUser->user()->associate($user);
-            $ticketUser->ticket()->associate($st);
-            $ticketUser->save();
-        }
-        $st->addTicketUsers($participants);
-
-        return $st;
+    public function tenant(): MorphTo
+    {
+        return $this->morphTo();
     }
 
-    public function close(): self
+    #[Scope]
+    protected function forTenant(Builder $query, ?Model $tenant): void
     {
-        $this->status = static::STATUS_CLOSED;
-        $this->save();
-
-        return $this;
+        $query->where([
+            'tenant_type' => $tenant?->getMorphClass(),
+            'tenant_id' => $tenant === null ? null : (string) $tenant->getKey(),
+        ]);
     }
 
-    public function addTicketUsers(array $users)
+    #[Scope]
+    protected function visibleTo(Builder $query, Model $user): void
     {
-        $ticketUsers = [];
+        $type = $user->getMorphClass();
+        $id = (string) $user->getKey();
 
-        foreach ($users as $pt) {
-            if ($pt instanceof Model) {
-                $ticketUser = $this->ticketUsers()->where('user_id', $pt->getKey())
-                    ->where('user_type', $pt->getMorphClass())
-                    ->first();
-
-                if (!$ticketUser) {
-                    $ticketUser = new SimpleTicketUser();
-                    $ticketUser->user()->associate($pt);
-                    $ticketUsers[] = $ticketUser;
-                }
-            }
-        }
-
-        $this->ticketUsers()->saveMany($ticketUsers);
-    }
-
-    public static function findBySource(Model $source)
-    {
-        return static::where('source_type', $source->getMorphClass())
-            ->where('source_id', $source->getKey())
-            ->get();
+        $query->where(function (Builder $tickets) use ($type, $id): void {
+            $tickets->where(['requester_type' => $type, 'requester_id' => $id])
+                ->orWhereHas('participants', fn (Builder $participants) => $participants->where(['user_type' => $type, 'user_id' => $id]));
+        });
     }
 }

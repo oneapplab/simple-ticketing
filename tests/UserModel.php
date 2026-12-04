@@ -2,10 +2,10 @@
 
 namespace Tests;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User;
 
-class UserModel extends Model
+class UserModel extends User
 {
     use SoftDeletes;
 
