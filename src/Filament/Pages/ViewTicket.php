@@ -10,6 +10,8 @@ use Illuminate\Validation\Rule;
 use Yeknava\SimpleTicketing\Exceptions\TicketNotOpen;
 use Yeknava\SimpleTicketing\Filament\TicketResource;
 use Yeknava\SimpleTicketing\SimpleTicket;
+use Yeknava\SimpleTicketing\SimpleTicketMessage;
+use Yeknava\SimpleTicketing\TicketAttachments;
 use Yeknava\SimpleTicketing\TicketService;
 use Yeknava\SimpleTicketing\TicketStatus;
 
@@ -26,20 +28,20 @@ final class ViewTicket extends ViewRecord
                 ->icon(Heroicon::OutlinedChatBubbleLeft)
                 ->modalSubmitActionLabel(__('simple-ticketing::tickets.actions.send_reply'))
                 ->visible(fn (SimpleTicket $record) => $record->status->acceptsReplies())
-                ->schema(TicketResource::messageFields(app(TicketService::class)->messageRules()))
+                ->schema(TicketResource::messageFields())
                 ->successNotificationTitle(__('simple-ticketing::tickets.notifications.replied'))
                 ->failureNotificationTitle(__('simple-ticketing::tickets.notifications.not_open'))
                 ->action(function (Action $action, array $data, SimpleTicket $record, TicketService $tickets): void {
                     TicketResource::authorizeView($record);
                     $author = TicketResource::actor();
-                    $type = $data['type'] ?? null;
 
                     try {
-                        if (TicketResource::isStaffPanel()) {
-                            $tickets->staffReply($record, $data['body'], $author, $type);
-                        } else {
-                            $tickets->reply($record, $data['body'], $author, $type);
-                        }
+                        app(TicketAttachments::class)->send(
+                            $data,
+                            fn (string $body, ?string $type): SimpleTicketMessage => TicketResource::isStaffPanel()
+                                ? $tickets->staffReply($record, $body, $author, $type)
+                                : $tickets->reply($record, $body, $author, $type),
+                        );
                     } catch (TicketNotOpen) {
                         $this->record = TicketResource::getEloquentQuery()->findOrFail($record->getKey());
                         $action->failure();
@@ -64,7 +66,8 @@ final class ViewTicket extends ViewRecord
                     abort_unless(TicketResource::isStaffPanel(), 403);
                     TicketResource::authorizeView($record);
 
-                    $this->record = $tickets->changeStatus($record, $data['status']);
+                    $status = $data['status'];
+                    $this->record = $tickets->changeStatus($record, $status instanceof TicketStatus ? $status : TicketStatus::from($status));
                     $action->success();
                 }),
         ];

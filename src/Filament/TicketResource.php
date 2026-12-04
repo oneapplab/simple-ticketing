@@ -5,16 +5,22 @@ namespace Yeknava\SimpleTicketing\Filament;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -26,7 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Lang;
-use Illuminate\Support\HtmlString;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Enum;
 use Yeknava\SimpleTicketing\Filament\Pages\CreateTicket;
@@ -34,6 +40,7 @@ use Yeknava\SimpleTicketing\Filament\Pages\ListTickets;
 use Yeknava\SimpleTicketing\Filament\Pages\ViewTicket;
 use Yeknava\SimpleTicketing\SimpleTicket;
 use Yeknava\SimpleTicketing\SimpleTicketMessage;
+use Yeknava\SimpleTicketing\TicketAttachments;
 use Yeknava\SimpleTicketing\TicketCatalog;
 use Yeknava\SimpleTicketing\TicketService;
 use Yeknava\SimpleTicketing\TicketStatus;
@@ -153,44 +160,59 @@ final class TicketResource extends Resource
     {
         $rules = app(TicketService::class)->submissionRules(guest: false);
         $messages = static::validationMessages();
+        $categoryHelp = fn (Get $get): array => config('simple-ticketing.filament.category_help', [])[$get('category')] ?? [];
 
         return $schema->components([
-            TextInput::make('title')->label(__('simple-ticketing::tickets.fields.title'))
-                ->rules($rules['title'])->validationMessages($messages)->markAsRequired()->columnSpanFull(),
-            Select::make('category')->label(__('simple-ticketing::tickets.fields.category'))
-                ->options(static::options('categories'))->rules($rules['category'])->validationMessages($messages),
-            Select::make('priority')->label(__('simple-ticketing::tickets.fields.priority'))
-                ->options(static::options('priorities'))->rules($rules['priority'])->validationMessages($messages),
-            ...static::messageFields($rules),
-            Section::make(__('simple-ticketing::tickets.sections.contact'))
-                ->schema([
-                    TextInput::make('name')->label(__('simple-ticketing::tickets.fields.name'))
-                        ->default(fn () => static::actor()->getAttribute('name'))
-                        ->rules($rules['name'])->validationMessages($messages)
-                        ->markAsRequired(in_array('required', $rules['name'], true)),
-                    TextInput::make('email')->label(__('simple-ticketing::tickets.fields.email'))
-                        ->email()->default(fn () => static::actor()->getAttribute('email'))
-                        ->rules($rules['email'])->validationMessages($messages)
-                        ->markAsRequired(in_array('required', $rules['email'], true)),
-                    TextInput::make('phone')->label(__('simple-ticketing::tickets.fields.phone'))
-                        ->tel()->rules($rules['phone'])->validationMessages($messages)
-                        ->markAsRequired(in_array('required', $rules['phone'], true)),
-                ])->columns(2)->columnSpanFull(),
+            Section::make(fn (Get $get): string => __($categoryHelp($get)['title'] ?? ''))
+                ->icon(Heroicon::OutlinedInformationCircle)
+                ->schema([Text::make(fn (Get $get): string => __($categoryHelp($get)['description'] ?? ''))])
+                ->visible(fn (Get $get): bool => filled($categoryHelp($get)))
+                ->columnSpanFull(),
+            Section::make()->columns(3)->columnSpanFull()->schema([
+                TextInput::make('title')->label(__('simple-ticketing::tickets.fields.title'))
+                    ->rules($rules['title'])->validationMessages($messages)->required()->columnSpan(['md' => 2]),
+                Select::make('category')->label(__('simple-ticketing::tickets.fields.category'))
+                    ->options(static::options('categories'))->rules($rules['category'])->validationMessages($messages)
+                    ->default(function (): ?string {
+                        $category = request()->query('category');
+
+                        return is_string($category) && array_key_exists($category, static::options('categories')) ? $category : null;
+                    })->live(),
+                ...static::messageFields(),
+            ]),
         ]);
     }
 
-    public static function messageFields(array $rules): array
+    public static function messageFields(): array
     {
-        $messages = static::validationMessages();
-
         return [
-            Select::make('type')->label(__('simple-ticketing::tickets.fields.type'))
-                ->placeholder(__('simple-ticketing::tickets.message_types.text'))->options([
+            ToggleButtons::make('type')->label(__('simple-ticketing::tickets.fields.type'))
+                ->options([
+                    'text' => __('simple-ticketing::tickets.message_types.text'),
                     SimpleTicketMessage::TYPE_IMAGE => __('simple-ticketing::tickets.message_types.image'),
                     SimpleTicketMessage::TYPE_FILE => __('simple-ticketing::tickets.message_types.file'),
-                ])->rules($rules['type'])->validationMessages($messages)->columnSpanFull(),
+                ])->icons([
+                    'text' => Heroicon::OutlinedPencilSquare,
+                    SimpleTicketMessage::TYPE_IMAGE => Heroicon::OutlinedPhoto,
+                    SimpleTicketMessage::TYPE_FILE => Heroicon::OutlinedPaperClip,
+                ])->grouped()->default('text')->required()->in(['text', SimpleTicketMessage::TYPE_IMAGE, SimpleTicketMessage::TYPE_FILE])
+                ->live()->afterStateUpdated(fn (Set $set) => $set('attachment', null))->columnSpanFull(),
+            FileUpload::make('attachment')
+                ->key(fn (Get $get): string => 'ticket-attachment-' . $get('type'))
+                ->label(fn (Get $get): string => __('simple-ticketing::tickets.' . ($get('type') === SimpleTicketMessage::TYPE_IMAGE ? 'upload_image' : 'upload_file')))
+                ->helperText(fn (Get $get): string => __('simple-ticketing::tickets.' . ($get('type') === SimpleTicketMessage::TYPE_IMAGE ? 'image_help' : 'file_help'), [
+                    'size' => Number::format(TicketAttachments::maxKilobytes() / 1024, maxPrecision: 1, locale: app()->getLocale()),
+                ]))
+                ->acceptedFileTypes(fn (Get $get): array => $get('type') === SimpleTicketMessage::TYPE_IMAGE
+                    ? TicketAttachments::IMAGE_TYPES : TicketAttachments::FILE_TYPES)
+                ->required()->maxFiles(1)->maxSize(TicketAttachments::maxKilobytes(...))->disk(TicketAttachments::disk())->visibility('private')
+                ->storeFiles(false)->preventFilePathTampering()->getUploadedFileUsing(null)->imagePreviewHeight('160')
+                ->previewable(fn (Get $get): bool => $get('type') === SimpleTicketMessage::TYPE_IMAGE)
+                ->visible(fn (Get $get): bool => in_array($get('type'), [SimpleTicketMessage::TYPE_IMAGE, SimpleTicketMessage::TYPE_FILE], true))
+                ->columnSpanFull(),
             Textarea::make('body')->label(__('simple-ticketing::tickets.fields.body'))
-                ->rules($rules['body'])->validationMessages($messages)->markAsRequired()->rows(6)->columnSpanFull(),
+                ->string()->maxLength(10000)->required(fn (Get $get): bool => $get('type') === 'text')
+                ->validationMessages(static::validationMessages())->rows(5)->columnSpanFull(),
         ];
     }
 
@@ -215,7 +237,7 @@ final class TicketResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('title')->label(__('simple-ticketing::tickets.fields.title'))->searchable()->wrap(),
+                TextColumn::make('title')->label(__('simple-ticketing::tickets.fields.title'))->weight('medium')->searchable()->wrap(),
                 TextColumn::make('status')->label(__('simple-ticketing::tickets.fields.status'))->badge(),
                 TextColumn::make('category')->label(__('simple-ticketing::tickets.fields.category'))
                     ->formatStateUsing(fn ($state) => static::options('categories')[$state] ?? $state),
@@ -261,21 +283,7 @@ final class TicketResource extends Resource
                             ? __('simple-ticketing::tickets.roles.staff')
                             : __('simple-ticketing::tickets.roles.customer')),
                     TextEntry::make('created_at')->label(__('simple-ticketing::tickets.fields.created_at'))->dateTime()->hiddenLabel(),
-                    TextEntry::make('body')->columnSpanFull()
-                        ->label(fn (SimpleTicketMessage $record): string => match ($record->type) {
-                            SimpleTicketMessage::TYPE_IMAGE => __('simple-ticketing::tickets.message_types.image'),
-                            SimpleTicketMessage::TYPE_FILE => __('simple-ticketing::tickets.message_types.file'),
-                            default => __('simple-ticketing::tickets.fields.body'),
-                        })
-                        ->hiddenLabel(fn (SimpleTicketMessage $record): bool => $record->type === null)
-                        ->formatStateUsing(fn (string $state): HtmlString => new HtmlString(nl2br(e($state))))
-                        ->url(
-                            fn (SimpleTicketMessage $record): ?string => $record->type !== null && Str::isUrl($record->body, ['http', 'https'])
-                                ? $record->body
-                                : null,
-                            shouldOpenInNewTab: true,
-                        )
-                        ->extraAttributes(['style' => 'overflow-wrap: anywhere']),
+                    ViewEntry::make('body')->hiddenLabel()->columnSpanFull()->view('simple-ticketing::message'),
                 ]),
         ]);
     }
@@ -288,6 +296,10 @@ final class TicketResource extends Resource
     private static function tenantLabel(SimpleTicket $record): string|Htmlable
     {
         $tenant = $record->tenant;
+        if (filled($tenant?->getAttribute('title'))) {
+            return $tenant->getAttribute('title');
+        }
+
         if ($tenant instanceof HasName || filled($tenant?->getAttributeValue('name'))) {
             return Filament::getTenantName($tenant);
         }

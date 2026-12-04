@@ -5,6 +5,7 @@ namespace Yeknava\SimpleTicketing\Filament;
 use Filament\Contracts\Plugin;
 use Filament\Facades\Filament;
 use Filament\Panel;
+use Illuminate\Support\Facades\Route;
 
 final class SimpleTicketingPlugin implements Plugin
 {
@@ -40,7 +41,11 @@ final class SimpleTicketingPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $panel->resources([TicketResource::class]);
+        $panel->resources([TicketResource::class])
+            ->authenticatedTenantRoutes(function (): void {
+                Route::get('/support-tickets/{ticket}/attachments/{message}', TicketAttachmentController::class)
+                    ->whereUlid('ticket')->whereNumber('message')->name('support-tickets.attachment');
+            });
     }
 
     public function boot(Panel $panel): void

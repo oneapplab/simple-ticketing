@@ -60,7 +60,13 @@ $panel->plugin(SimpleTicketingPlugin::forAdmins());
 
 In the customer panel, **Tickets** lets users submit tickets, open conversations they requested or participate in, and reply. In the admin panel, **Tickets** gives support staff a searchable queue with filters, requester contact details, replies, and status changes. The admin panel uses the `manage-simple-tickets` gate with the panel's authenticated user. Keep your panel's authentication middleware and `FilamentUser::canAccessPanel()` configured as usual.
 
-Select **Image** or **File** as the message type and paste the address into the message field. The conversation displays HTTP and HTTPS addresses for these messages as links.
+The Filament form reads contact values from the signed-in requester. Configure the model attribute names in `filament.contact_attributes` in the published config. New Filament tickets use `filament.default_priority` when that value exists in the configured priorities. The HTTP API continues to accept explicit contact and priority fields.
+
+Choose **Image** or **File** to upload an attachment with an optional message. Images are previewed in the conversation, and other files can be downloaded. Attachments are stored on `attachments_disk` and served through the panel with the same permissions as the ticket. Configure a private disk shared by your application instances when needed.
+
+To open the form with a selected category, pass the category value as the `category` query parameter to the resource's create URL. Add a `title` and `description` under `filament.category_help.<category>` to show instructions for that category. These values may be translation keys.
+
+If the ticket tables already exist, copy `migrations/2026_12_04_000001_add_attachments_to_simple_ticket_messages.php` from the package to your application's migrations and run `php artisan migrate`.
 
 ### Languages
 

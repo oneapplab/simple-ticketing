@@ -3,6 +3,10 @@
 return [
     'model' => 'ticket',
     'plural_model' => 'tickets',
+    'upload_image' => 'Upload image',
+    'upload_file' => 'Upload file',
+    'image_help' => 'JPG, PNG or WebP up to :size MB.',
+    'file_help' => 'PDF, text, Word or Excel files up to :size MB.',
     'fields' => [
         'title' => 'Title',
         'status' => 'Status',

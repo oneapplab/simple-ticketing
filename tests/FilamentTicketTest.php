@@ -9,10 +9,12 @@ use Filament\Models\Contracts\HasName;
 use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Yeknava\SimpleTicketing\Filament\Pages\CreateTicket;
@@ -70,7 +72,7 @@ class FilamentTicketTest extends TicketingTestCase
         $this->actingAs($customer)->get($url)->assertOk()->assertSee('dir="rtl"', false)
             ->assertSeeText(['تیکت‌ها', 'تیکت جدید', 'آخرین فعالیت', 'گزارش خطا', 'زیاد', 'Invoice issue']);
         $this->get("$url/create")->assertOk()
-            ->assertSeeText(['ارسال تیکت', 'نوع پیام', 'اطلاعات تماس', 'تصویر']);
+            ->assertSeeText(['ارسال تیکت', 'نوع پیام', 'تصویر'])->assertDontSeeText('اطلاعات تماس');
         Livewire::test(CreateTicket::class)->call('create')
             ->assertHasFormErrors(['title' => 'required', 'body' => 'required'])
             ->assertSee('وارد کردن عنوان الزامی است.');
@@ -102,6 +104,7 @@ class FilamentTicketTest extends TicketingTestCase
     public function test_customer_opens_a_ticket_and_exchanges_replies_with_support(): void
     {
         Notification::fake();
+        Storage::fake('local');
         $tenant = TicketPanelTenant::create();
         $customer = TicketPanelUser::create();
         $customer->tenantIds = [$tenant->id];
@@ -121,9 +124,11 @@ class FilamentTicketTest extends TicketingTestCase
                 'title' => 'Invoice issue',
                 'body' => 'The total is <b>wrong</b>.',
                 'category' => 'bug',
-                'priority' => 3,
-                'email' => 'customer@example.com',
             ])
+            ->assertFormFieldDoesNotExist('priority')
+            ->assertFormFieldDoesNotExist('email')
+            ->set('data.priority', 3)
+            ->set('data.email', 'submitted-value@example.com')
             ->set('data.tenant_id', TicketPanelTenant::create()->id)
             ->set('data.requester_id', $staff->id)
             ->call('create')
@@ -133,6 +138,8 @@ class FilamentTicketTest extends TicketingTestCase
         $ticket = SimpleTicket::sole();
         $this->assertTrue($ticket->tenant->is($tenant));
         $this->assertTrue($ticket->requester->is($customer));
+        $this->assertSame(2, $ticket->priority);
+        $this->assertSame('customer@example.com', $ticket->email);
         $url = "/{$tenant->id}/support-tickets/{$ticket->id}";
         $this->get('/portal' . $url)->assertOk()
             ->assertSee('The total is &lt;b&gt;wrong&lt;/b&gt;.', false)
@@ -157,22 +164,70 @@ class FilamentTicketTest extends TicketingTestCase
         );
 
         $this->actingAs($customer)->get('/portal' . $url)->assertOk()->assertSee('Please send the invoice number.');
-        $fileUrl = 'https://example.com/invoices/INV-123.pdf';
+        $file = UploadedFile::fake()->createWithContent('invoice.pdf', "%PDF-1.4\n");
         Livewire::test(ViewTicket::class, ['record' => $ticket->id])
             ->assertActionHidden('changeStatus')
-            ->callAction('reply', data: ['type' => 'file', 'body' => $fileUrl])
+            ->callAction('reply', data: ['type' => 'file', 'attachment' => $file])
             ->assertHasNoActionErrors();
         $message = $ticket->messages()->latest('id')->firstOrFail();
         $this->assertSame('customer', $message->role);
         $this->assertSame('file', $message->type);
+        Storage::disk('local')->assertExists($message->attachment_path);
+        $attachmentPath = $url . '/attachments/' . $message->id;
+        $this->get('/portal' . $attachmentPath)->assertDownload('invoice.pdf');
+        $this->get('/account/support-tickets/' . $ticket->id . '/attachments/' . $message->id)->assertNotFound();
 
         $this->actingAs($staff, 'support')->get('/tenant-admin' . $url)->assertOk()
-            ->assertSee('href="' . $fileUrl . '"', false);
+            ->assertSee('href="' . url('/tenant-admin' . $attachmentPath) . '"', false);
+        $this->get('/tenant-admin' . $attachmentPath)->assertDownload('invoice.pdf');
+        $this->get('/admin/support-tickets/' . $ticket->id . '/attachments/' . $message->id)->assertNotFound();
+        $this->get('/tenant-admin' . $url)->assertOk();
+
         Livewire::test(ViewTicket::class, ['record' => $ticket->id])
             ->callAction('changeStatus', data: ['status' => 'closed'])
             ->assertHasNoActionErrors()
             ->assertActionHidden('reply');
         $this->assertSame(TicketStatus::Closed, $ticket->fresh()->status);
+    }
+
+    public function test_initial_image_and_category_help_are_available_through_the_panel(): void
+    {
+        Storage::fake('local');
+        config(['simple-ticketing.filament.category_help.payment' => [
+            'title' => 'Payment instructions',
+            'description' => 'Include the transfer reference.',
+        ]]);
+        $tenant = TicketPanelTenant::create();
+        $customer = TicketPanelUser::create();
+        $customer->tenantIds = [$tenant->id];
+        $portal = "/portal/{$tenant->id}/support-tickets";
+        $this->actingAs($customer)->get("$portal/create?category=payment")
+            ->assertOk()->assertSeeText('Include the transfer reference.');
+
+        Livewire::withQueryParams(['category' => 'payment'])->test(CreateTicket::class)
+            ->assertFormSet(['category' => 'payment', 'type' => 'text'])
+            ->assertFormFieldIsHidden('ticket-attachment-text')
+            ->fillForm(['title' => 'Payment', 'type' => 'image'])
+            ->assertFormFieldIsVisible('ticket-attachment-image')
+            ->call('create')->assertHasFormErrors(['attachment' => 'required'])
+            ->fillForm(['attachment' => UploadedFile::fake()->image('receipt.png')])
+            ->call('create')->assertHasNoFormErrors()->assertRedirect();
+
+        $ticket = SimpleTicket::sole();
+        $message = $ticket->messages()->sole();
+        $path = "$portal/{$ticket->id}/attachments/{$message->id}";
+        $this->get("$portal/{$ticket->id}")->assertOk()->assertSee('src="' . url($path) . '"', false);
+        $this->get($path)->assertOk()->assertHeader('Content-Type', 'image/png');
+
+        $other = TicketPanelUser::create();
+        $other->tenantIds = [$tenant->id];
+        $this->actingAs($other)->get($path)->assertNotFound();
+
+        $staff = TicketPanelUser::create();
+        $staff->staff = true;
+        Gate::define('manage-simple-tickets', fn (TicketPanelUser $user): bool => $user->staff);
+        $this->actingAs($staff, 'support')->get("/admin/support-tickets/{$ticket->id}/attachments/{$message->id}")
+            ->assertOk()->assertHeader('Content-Type', 'image/png');
     }
 
     public function test_customer_and_staff_queries_are_scoped_before_opening_a_conversation(): void
@@ -279,6 +334,11 @@ class TicketPanelUser extends UserModel implements FilamentUser, HasName, HasTen
     public function canAccessPanel(Panel $panel): bool
     {
         return true;
+    }
+
+    public function getEmailAttribute(): string
+    {
+        return 'customer@example.com';
     }
 
     public function canAccessTenant(Model $tenant): bool

@@ -3,6 +3,10 @@
 return [
     'model' => 'تیکت',
     'plural_model' => 'تیکت‌ها',
+    'upload_image' => 'بارگذاری تصویر',
+    'upload_file' => 'بارگذاری فایل',
+    'image_help' => 'تصویر JPG، PNG یا WebP تا :size مگابایت.',
+    'file_help' => 'فایل PDF، متنی، Word یا Excel تا :size مگابایت.',
     'fields' => [
         'title' => 'عنوان',
         'status' => 'وضعیت',

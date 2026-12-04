@@ -24,6 +24,14 @@ return [
         ['label' => 'High', 'value' => 3],
     ],
 
+    'attachments_disk' => 'local',
+
+    'filament' => [
+        'default_priority' => 2,
+        'contact_attributes' => ['name' => 'name', 'email' => 'email', 'phone' => 'phone'],
+        'category_help' => [],
+    ],
+
     'required_contact_fields' => [],
     'phone_rules' => [],
 ];
